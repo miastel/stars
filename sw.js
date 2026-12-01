@@ -1,7 +1,7 @@
 // Service worker: кэширует всё приложение при первом запуске,
 // дальше игра открывается без интернета. Чтобы выкатить обновление,
 // поменяй номер версии в CACHE.
-const CACHE = 'constellations-v1';
+const CACHE = 'constellations-v2';
 
 const ASSETS = [
   './',

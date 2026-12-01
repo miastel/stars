@@ -84,54 +84,6 @@
       max(16px, env(safe-area-inset-left));
   }
 
-  /* ---------- переключатель созвездий ---------- */
-  .picker {
-    display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 5px;
-    flex: none;
-  }
-  .chip {
-    appearance: none;
-    height: 46px;
-    min-width: 0;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border-radius: 14px;
-    border: 1px solid var(--rim);
-    background: var(--glass);
-    cursor: pointer;
-    transition: background var(--t) ease, border-color var(--t) ease, box-shadow var(--t) ease;
-  }
-  .chip svg { width: 76%; max-width: 30px; aspect-ratio: 1; overflow: visible; }
-  .chip .ge { stroke: rgba(170, 185, 255, .55); stroke-width: 5; stroke-linecap: round; }
-  .chip .gs { fill: #070920; stroke: #9aa7ff; stroke-width: 7; transition: fill var(--t) ease, stroke var(--t) ease; }
-  .chip .gs.w { fill: #fff; stroke: #fff; }
-  .chip[aria-current="true"] {
-    background: rgba(120, 140, 255, .18);
-    border-color: rgba(200, 212, 255, .75);
-    box-shadow: 0 0 14px rgba(120, 140, 255, .35), inset 0 0 8px rgba(160, 175, 255, .15);
-  }
-  .chip:focus-visible { outline: 2px solid #9fb4ff; outline-offset: 2px; }
-
-  .title {
-    flex: none;
-    margin: 2px 0 0;
-    text-align: center;
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-  }
-  .title small {
-    margin-left: .5em;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: .08em;
-    color: var(--dim);
-  }
-
   /* ---------- поле со звёздами ---------- */
   .stage {
     flex: 1;
@@ -217,7 +169,6 @@
   /* низкие экраны (альбомная ориентация) */
   @media (max-height: 520px) {
     .btn { min-height: 52px; flex-direction: row; gap: 8px; }
-    .title { display: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -230,11 +181,8 @@
   <div class="sky" id="sky" aria-hidden="true"></div>
 
   <div class="app">
-    <nav class="picker" id="picker" aria-label="Выбор созвездия"></nav>
-    <h1 class="title" id="title"></h1>
-
     <main class="stage">
-      <svg id="board" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Схема созвездия">
+      <svg id="board" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Созвездие: решётка 3×3">
         <defs>
           <radialGradient id="hw">
             <stop offset="0"   stop-color="#fff"    stop-opacity=".62"/>
@@ -274,59 +222,22 @@
 (() => {
   'use strict';
 
-  /* ------------------------------------------------------------------
-     Данные. Координаты — в системе 100×100, edges — пары индексов звёзд.
-     «Решётка» восстановлена из исходной таблицы решений (3×3, связи по
-     сторонам); остальные созвездия — упрощённые схемы реальных.
-  ------------------------------------------------------------------ */
-  const CONSTELLATIONS = [
-  { id: 'grid', name: 'Решётка',
-    stars: [[20,20],[50,20],[80,20],[20,50],[50,50],[80,50],[20,80],[50,80],[80,80]],
-    edges: [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8]] },
-  { id: 'dipper', name: 'Большая Медведица',
-    stars: [[12,68],[24,44],[40,28],[58,40],[84,26],[86,60],[62,70]],
-    edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]] },
-  { id: 'orion', name: 'Орион',
-    stars: [[28,12],[76,16],[34,46],[52,52],[70,58],[26,88],[78,90]],
-    edges: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6]] },
-  { id: 'cassiopeia', name: 'Кассиопея',
-    stars: [[10,30],[28,68],[50,38],[72,72],[90,26]],
-    edges: [[0,1],[1,2],[2,3],[3,4],[1,3]] },
-  { id: 'cygnus', name: 'Лебедь',
-    stars: [[50,12],[50,50],[50,88],[14,46],[86,46]],
-    edges: [[0,1],[1,2],[3,1],[1,4]] },
-  { id: 'lyra', name: 'Лира',
-    stars: [[38,10],[32,38],[64,34],[78,76],[46,86]],
-    edges: [[0,1],[1,2],[2,3],[3,4],[4,1],[0,2]] },
-  { id: 'leo', name: 'Лев',
-    stars: [[24,86],[18,62],[30,40],[24,16],[50,10],[62,44],[60,70],[86,64]],
-    edges: [[0,1],[1,2],[2,3],[3,4],[2,5],[5,6],[6,7],[7,5],[0,6],[4,5]] },
-  { id: 'scorpius', name: 'Скорпион',
-    stars: [[86,14],[66,20],[52,36],[46,56],[32,74],[28,92],[54,90],[76,78]],
-    edges: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[4,6]] },
-  { id: 'pegasus', name: 'Пегас',
-    stars: [[50,38],[82,34],[84,66],[52,70],[62,90],[28,26],[12,10]],
-    edges: [[0,1],[1,2],[2,3],[3,0],[3,4],[0,5],[5,6]] }
-  ];
+  /* Решётка 3×3. Координаты — в системе 100×100, линии — пары индексов звёзд.
+     Схема восстановлена из исходной таблицы решений (связи по сторонам клеток). */
+  const STARS = [[15,15],[50,15],[85,15],[15,50],[50,50],[85,50],[15,85],[50,85],[85,85]];
+  const EDGES = [[0,1],[1,2],[3,4],[4,5],[6,7],[7,8],[0,3],[3,6],[1,4],[4,7],[2,5],[5,8]];
 
-  // Для каждого созвездия: маска «звезда + её соседи по линиям» и радиус зоны нажатия.
-  for (const c of CONSTELLATIONS) {
-    c.n = c.stars.length;
-    c.full = (1 << c.n) - 1;
-    c.nb = c.stars.map((_, i) => 1 << i);
-    for (const [a, b] of c.edges) { c.nb[a] |= 1 << b; c.nb[b] |= 1 << a; }
-    let min = Infinity;
-    for (let i = 0; i < c.n; i++)
-      for (let j = i + 1; j < c.n; j++)
-        min = Math.min(min, Math.hypot(c.stars[i][0] - c.stars[j][0], c.stars[i][1] - c.stars[j][1]));
-    c.hit = Math.min(10.5, min / 2); // большая невидимая зона вокруг звезды, без перекрытий
-  }
+  const N = STARS.length;
+  const FULL = (1 << N) - 1;
+  const HIT = 10.5; // радиус невидимой зоны нажатия вокруг звезды (в единицах схемы)
 
-  /* ------------------------------------------------------------------ */
+  // Для каждой звезды: маска «сама звезда + все соседи по линиям»
+  const NB = STARS.map((_, i) => 1 << i);
+  for (const [a, b] of EDGES) { NB[a] |= 1 << b; NB[b] |= 1 << a; }
+
   const NS = 'http://www.w3.org/2000/svg';
   const $ = (id) => document.getElementById(id);
   const board = $('board'), gEdges = $('edges'), gStars = $('stars');
-  const picker = $('picker'), titleEl = $('title');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const svg = (tag, attrs = {}, parent) => {
@@ -337,15 +248,15 @@
   };
 
   /* ---------- сохранение (необязательное, не ломает игру) ---------- */
-  const KEY = 'constellations:v1';
-  let save = { i: 0, s: {} };
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY));
-    if (raw && typeof raw === 'object') save = { i: raw.i | 0, s: raw.s && typeof raw.s === 'object' ? raw.s : {} };
-  } catch (_) {}
-  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) {} };
-  const validState = (c, v) => Number.isInteger(v) && v >= 0 && v <= c.full;
-  const stateOf = (c) => validState(c, save.s[c.id]) ? save.s[c.id] : null;
+  const KEY = 'constellations:grid:v1';
+  const load = () => {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY));
+      if (Number.isInteger(v) && v >= 0 && v <= FULL) return v;
+    } catch (_) {}
+    return null;
+  };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {} };
 
   /* ---------- космический фон ---------- */
   (function sky() {
@@ -366,94 +277,43 @@
     layer(45, 'twinkle', ['rgba(255,255,255,.9)', 'rgba(170,190,255,.8)', 'rgba(255,230,200,.75)']);
   })();
 
-  /* ---------- мини-схемы в переключателе ---------- */
-  const glyphStars = []; // glyphStars[k] = [circle, ...]
-  function buildPicker() {
-    CONSTELLATIONS.forEach((c, k) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip';
-      btn.setAttribute('aria-label', `Созвездие ${k + 1}: ${c.name}`);
-      const g = svg('svg', { viewBox: '0 0 100 100', 'aria-hidden': 'true' }, btn);
-      for (const [a, b] of c.edges)
-        svg('line', { class: 'ge', x1: c.stars[a][0], y1: c.stars[a][1], x2: c.stars[b][0], y2: c.stars[b][1] }, g);
-      glyphStars[k] = c.stars.map(([x, y]) => svg('circle', { class: 'gs', cx: x, cy: y, r: 11 }, g));
-      btn.addEventListener('click', () => { if (k !== cur) show(k, true); });
-      picker.appendChild(btn);
-    });
-  }
-  function paintGlyph(k) {
-    const c = CONSTELLATIONS[k];
-    const s = k === cur ? state : stateOf(c);
-    glyphStars[k].forEach((el, i) => el.classList.toggle('w', s !== null && (s >> i & 1) === 1));
+  /* ---------- построение схемы ---------- */
+  for (const [a, b] of EDGES) {
+    const p = { x1: STARS[a][0], y1: STARS[a][1], x2: STARS[b][0], y2: STARS[b][1] };
+    svg('line', { ...p, class: 'edge-glow' }, gEdges);
+    svg('line', { ...p, class: 'edge' }, gEdges);
   }
 
-  /* ---------- состояние игры ---------- */
+  const starEls = STARS.map(([x, y], i) => {
+    const g = svg('g', { class: 'star', transform: `translate(${x} ${y})`, 'data-i': i, role: 'button', tabindex: 0 }, gStars);
+    svg('circle', { class: 'halo hb', r: 15, fill: 'url(#hb)' }, g);
+    svg('circle', { class: 'halo hw', r: 18, fill: 'url(#hw)' }, g);
+    const body = svg('g', { class: 'body' }, g);
+    svg('path', { class: 'spark', d: 'M0-12Q1.3-1.3 12 0Q1.3 1.3 0 12Q-1.3 1.3-12 0Q-1.3-1.3 0-12Z' }, body);
+    svg('circle', { class: 'core', r: 6.6 }, body);
+    svg('circle', { class: 'hit', r: HIT }, g);
+    return g;
+  });
+
+  /* ---------- состояние ---------- */
   // бит i = 1 → звезда i белая, 0 → чёрная
-  let cur = 0, state = 0, starEls = [];
+  let state;
 
-  function randomState(c, notEqual) {
+  function randomState(notEqual) {
     let s;
-    do { s = 1 + Math.floor(Math.random() * (c.full - 1)); } while (s === notEqual); // не однотонное
+    do { s = 1 + Math.floor(Math.random() * (FULL - 1)); } while (s === notEqual); // не однотонное
     return s;
   }
 
   function paint(stagger) {
-    const c = CONSTELLATIONS[cur];
     starEls.forEach((g, i) => {
       const white = (state >> i & 1) === 1;
       g.style.setProperty('--d', stagger && !reduceMotion ? i * 35 + 'ms' : '0ms');
       g.classList.toggle('white', white);
-      g.setAttribute('aria-label', `Звезда ${i + 1} из ${c.n}, ${white ? 'белая' : 'чёрная'}`);
+      g.setAttribute('aria-label', `Звезда ${i + 1} из ${N}, ${white ? 'белая' : 'чёрная'}`);
     });
-    board.classList.toggle('calm', state === 0 || state === c.full);
-    paintGlyph(cur);
-  }
-
-  function commit() {
-    save.s[CONSTELLATIONS[cur].id] = state;
-    save.i = cur;
-    persist();
-  }
-
-  function show(k, animate) {
-    cur = k;
-    const c = CONSTELLATIONS[k];
-    titleEl.innerHTML = '';
-    titleEl.append(c.name);
-    const small = document.createElement('small');
-    small.textContent = `${c.n} звёзд`;
-    titleEl.append(small);
-
-    gEdges.replaceChildren();
-    gStars.replaceChildren();
-
-    for (const [a, b] of c.edges) {
-      const p = { x1: c.stars[a][0], y1: c.stars[a][1], x2: c.stars[b][0], y2: c.stars[b][1] };
-      svg('line', { ...p, class: 'edge-glow' }, gEdges);
-      svg('line', { ...p, class: 'edge' }, gEdges);
-    }
-
-    starEls = c.stars.map(([x, y], i) => {
-      const g = svg('g', { class: 'star', transform: `translate(${x} ${y})`, 'data-i': i, role: 'button', tabindex: 0 }, gStars);
-      svg('circle', { class: 'halo hb', r: 15, fill: 'url(#hb)' }, g);
-      svg('circle', { class: 'halo hw', r: 18, fill: 'url(#hw)' }, g);
-      const body = svg('g', { class: 'body' }, g);
-      svg('path', { class: 'spark', d: 'M0-12Q1.3-1.3 12 0Q1.3 1.3 0 12Q-1.3 1.3-12 0Q-1.3-1.3 0-12Z' }, body);
-      svg('circle', { class: 'core', r: 6.6 }, body);
-      svg('circle', { class: 'hit', r: c.hit }, g);
-      return g;
-    });
-
-    const saved = stateOf(c);
-    state = saved !== null ? saved : randomState(c, -1);
-    paint(false);
-    commit();
-
-    [...picker.children].forEach((b, j) => b.setAttribute('aria-current', j === k ? 'true' : 'false'));
-
-    if (animate && !reduceMotion && board.animate)
-      board.animate([{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' });
+    // когда все звёзды одного цвета — созвездие тихо «дышит»
+    board.classList.toggle('calm', state === 0 || state === FULL);
   }
 
   /* ---------- нажатие на звезду ---------- */
@@ -462,10 +322,9 @@
   }
 
   function tap(i) {
-    const c = CONSTELLATIONS[cur];
-    state ^= c.nb[i];            // сама звезда + все соседи по линиям
+    state ^= NB[i];              // сама звезда + все соседи по линиям
     paint(false);
-    commit();
+    persist();
     buzz();
     const body = starEls[i].querySelector('.body');
     if (!reduceMotion && body.animate)
@@ -489,15 +348,16 @@
   board.addEventListener('contextmenu', (e) => e.preventDefault());
 
   /* ---------- нижние кнопки ---------- */
-  function setAll(next) { state = next; paint(true); commit(); }
-  $('shuffle').addEventListener('click',  () => setAll(randomState(CONSTELLATIONS[cur], state)));
-  $('allWhite').addEventListener('click', () => setAll(CONSTELLATIONS[cur].full));
+  function setAll(next) { state = next; paint(true); persist(); }
+  $('shuffle').addEventListener('click',  () => setAll(randomState(state)));
+  $('allWhite').addEventListener('click', () => setAll(FULL));
   $('allBlack').addEventListener('click', () => setAll(0));
 
   /* ---------- старт ---------- */
-  buildPicker();
-  CONSTELLATIONS.forEach((_, k) => paintGlyph(k));
-  show(save.i >= 0 && save.i < CONSTELLATIONS.length ? save.i : 0, false);
+  const saved = load();
+  state = saved !== null ? saved : randomState(-1);
+  paint(false);
+  persist();
 
   /* ---------- офлайн ---------- */
   if ('serviceWorker' in navigator) {

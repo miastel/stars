@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="90%">
+      <stop offset="0" stop-color="#1b2160"/>
+      <stop offset=".55" stop-color="#0a0d2a"/>
+      <stop offset="1" stop-color="#03040b"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#cfdcff" stop-opacity=".75"/>
+      <stop offset=".45" stop-color="#8aa2ff" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#6f86ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- мини-созвездие вокруг звезды (всё внутри безопасной зоны maskable) -->
+  <g stroke="#b4c5ff" stroke-opacity=".4" stroke-width="5" stroke-linecap="round">
+    <line x1="256" y1="268" x2="130" y2="150"/>
+    <line x1="256" y1="268" x2="392" y2="140"/>
+    <line x1="256" y1="268" x2="360" y2="400"/>
+  </g>
+  <g fill="#e6ecff">
+    <circle cx="130" cy="150" r="9"/>
+    <circle cx="392" cy="140" r="8"/>
+    <circle cx="360" cy="400" r="7"/>
+  </g>
+  <circle cx="256" cy="268" r="190" fill="url(#glow)"/>
+  <polygon points="256.0,140.0 287.7,224.3 377.7,228.4 307.4,284.7 331.2,371.6 256.0,322.0 180.8,371.6 204.6,284.7 134.3,228.4 224.3,224.3"
+           fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+</svg>
